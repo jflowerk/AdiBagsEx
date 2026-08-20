@@ -36,9 +36,8 @@ local unpack = _G.unpack
 -- Helper function for WoW 11.2.0 compatibility
 -- Reagent Bank was removed in WoW 11.2.0
 local function IsReagentBankAvailable()
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion >= 110200 then
-		return false -- Reagent Bank removed in 11.2.0
+	if not addon.hasReagentBank then
+		return false -- removed in 11.2.0, and never existed on classic
 	end
 	-- For older versions, check if unlocked
 	if IsReagentBankUnlocked then
@@ -761,9 +760,8 @@ local function GetOptions()
 		},
 		plugins = {}
 	}
-	-- Reagent bank deposit option - removed in WoW 11.2.0 for all versions
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion < 110200 then
+	-- Reagent bank deposit option - removed in WoW 11.2.0, absent on classic
+	if addon.hasReagentBank then
 		options["args"]["bags"]["args"]["automatically"]["args"]["autoDeposit"] = {
 			name = L["Deposit reagents"],
 			desc = L["Automtically deposit all reagents into the reagent bank when you talk to the banker."],
@@ -778,9 +776,8 @@ local function GetOptions()
 	end
 	UpdateFilterOrder()
 
-	-- Add reagent bank theme options for older WoW versions (before 11.2.0)
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion < 110200 then
+	-- Add reagent bank theme options where a reagent bank exists
+	if addon.hasReagentBank then
 		options.args.appearance.args.theme.args.reagentBank = CreateBagOptions("Reagent Bank", "reagentBank")
 	end
 
