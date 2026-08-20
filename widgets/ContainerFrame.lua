@@ -91,9 +91,8 @@ local LSM = LibStub('LibSharedMedia-3.0')
 -- Helper function for WoW 11.2.0 compatibility
 -- Reagent Bank was removed in WoW 11.2.0
 local function IsReagentBankAvailable()
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion >= 110200 then
-		return false -- Reagent Bank removed in 11.2.0
+	if not addon.hasReagentBank then
+		return false -- removed in 11.2.0, and never existed on classic
 	end
 	-- For older versions, check if unlocked
 	if IsReagentBankUnlocked then
@@ -276,8 +275,7 @@ function containerProto:OnCreate(name, isBank, bagObject)
 	if addon.isRetail then
 		if self.isBank then
 			-- Only create reagent tab button if reagent bank is available (removed in 11.2.0)
-			local interfaceVersion = select(4, GetBuildInfo())
-			if interfaceVersion < 110200 then
+			if addon.hasReagentBank then
 				self:CreateReagentTabButton()
 			end
 			self:CreateDepositButton()
@@ -342,17 +340,16 @@ function containerProto:OnCreate(name, isBank, bagObject)
 
 		-- Force full layout on sort
 		if isBank then
-			local interfaceVersion = select(4, GetBuildInfo())
 			if C_Container then
 				hooksecurefunc(C_Container, 'SortBankBags', ForceFullLayout)
 				-- SortReagentBankBags was removed in WoW 11.2.0
-				if interfaceVersion < 110200 and C_Container.SortReagentBankBags then
+				if addon.hasReagentBank and C_Container.SortReagentBankBags then
 					hooksecurefunc(C_Container, 'SortReagentBankBags', ForceFullLayout)
 				end
 			else
 				hooksecurefunc('SortBankBags', ForceFullLayout)
 				-- SortReagentBankBags was removed in WoW 11.2.0
-				if interfaceVersion < 110200 and SortReagentBankBags then
+				if addon.hasReagentBank and SortReagentBankBags then
 					hooksecurefunc('SortReagentBankBags', ForceFullLayout)
 				end
 			end
@@ -432,9 +429,8 @@ function containerProto:CreateDepositButton()
 	)
 
 	-- Check if reagent bank is available and unlocked (WoW 11.2.0 compatibility)
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion >= 110200 then
-		-- Reagent Bank was removed in 11.2.0, hide the button
+	if not addon.hasReagentBank then
+		-- Reagent Bank removed in 11.2.0 / never existed on classic
 		button:Hide()
 		return
 	end
@@ -553,9 +549,8 @@ end
 
 function containerProto:CreateReagentTabButton()
 	-- Check if reagent bank is available in this WoW version (removed in 11.2.0)
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion >= 110200 then
-		-- Reagent bank was removed in WoW 11.2.0, don't create the button
+	if not addon.hasReagentBank then
+		-- Removed in WoW 11.2.0 / never existed on classic
 		return
 	end
 	
@@ -1008,9 +1003,8 @@ local function FilterByBag(slotData)
 		name = L['Bank']
 	elseif bag == REAGENTBANK_CONTAINER then
 		-- Check if Reagent Bank is available in this version
-		local interfaceVersion = select(4, GetBuildInfo())
-		if interfaceVersion >= 110200 then
-			name = nil -- Skip reagent bank in 11.2.0+
+		if not addon.hasReagentBank then
+			name = nil -- no reagent bank on this client
 		else
 			name = REAGENT_BANK
 		end

@@ -32,6 +32,14 @@ addon.isWrath = WOW_PROJECT_ID == WOW_PROJECT_WRATH_CLASSIC
 addon.isCata = WOW_PROJECT_ID == WOW_PROJECT_CATACLYSM_CLASSIC
 addon.isMop = WOW_PROJECT_ID == (_G.WOW_PROJECT_MISTS_OF_PANDARIA_CLASSIC or 14)
 
+-- The reagent bank is a retail-only feature, and it was removed in 11.2.0.
+-- Testing the interface version alone is not enough: classic flavours never
+-- had a reagent bank, yet their interface versions (11509 on Classic Era,
+-- for example) sit numerically far below the retail 11.2.0 threshold, so a
+-- bare "< 110200" test misreads them as pre-11.2.0 retail and runs reagent
+-- bank code against events and APIs that do not exist there.
+addon.hasReagentBank = addon.isRetail and select(4, GetBuildInfo()) < 110200
+
 --<GLOBALS
 local _G = _G
 local BACKPACK_CONTAINER = _G.BACKPACK_CONTAINER or ( Enum.BagIndex and Enum.BagIndex.Backpack ) or 0
@@ -87,12 +95,13 @@ if addon.isRetail then
 	BANK_ONLY = { [BANK_CONTAINER] = BANK_CONTAINER }
 	for i = NUM_TOTAL_EQUIPPED_BAG_SLOTS + 1, NUM_TOTAL_EQUIPPED_BAG_SLOTS + NUM_BANKBAGSLOTS do BANK_ONLY[i] = i end
 
-	--- Reagent bank bags (disabled in WoW 11.2.0+)
 	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion < 110200 then
+
+	--- Reagent bank bags (disabled in WoW 11.2.0+ and on classic)
+	if addon.hasReagentBank then
 		REAGENTBANK_ONLY = { [REAGENTBANK_CONTAINER] = REAGENTBANK_CONTAINER }
 	else
-		REAGENTBANK_ONLY = {} -- Empty table for 11.2.0+
+		REAGENTBANK_ONLY = {}
 	end
 
 	--- Warbound bank bags (added in WoW 11.0 - The War Within)

@@ -75,8 +75,7 @@ end
 -- Define bag keys based on WoW version
 local bagKeys = {"backpack", "bank"}
 local interfaceVersion = select(4, GetBuildInfo())
-if interfaceVersion < 110200 then
-	-- Reagent bank was removed in WoW 11.2.0 for all versions
+if addon.hasReagentBank then
 	table.insert(bagKeys, "reagentBank")
 end
 if addon.isRetail and interfaceVersion >= 110000 then
@@ -181,8 +180,7 @@ local updatedReagentBank = {}
 local updatedWarboundBank = {}
 -- Check if reagent bank is available in this version
 local interfaceVersion = select(4, GetBuildInfo())
-if addon.isRetail and interfaceVersion < 110200 then
-	-- Reagent bank was removed in WoW 11.2.0
+if addon.hasReagentBank then
 	updatedReagentBank = { [REAGENTBANK_CONTAINER] = true }
 end
 -- Check if warbound bank is available in this version
@@ -201,10 +199,9 @@ function addon:BAG_UPDATE(event, bag)
 	updatedBags[bag] = true
 	
 	-- Check if reagent bank is available and handle accordingly
-	local interfaceVersion = select(4, GetBuildInfo())
 	if bag == REAGENTBANK_CONTAINER then
-		if interfaceVersion >= 110200 then
-			-- Reagent bank was removed in 11.2.0 for all versions, ignore these updates
+		if not addon.hasReagentBank then
+			-- No reagent bank on this client, ignore these updates
 			return
 		else
 			-- For older versions, handle reagent bank updates
@@ -260,10 +257,10 @@ function addon:OnEnable()
 	self:RegisterEvent('BAG_UPDATE_DELAYED')
 	self:RegisterBucketEvent('PLAYERBANKSLOTS_CHANGED', 0.01, 'BankUpdated')
 	
-	-- PLAYERREAGENTBANKSLOTS_CHANGED was removed in WoW 11.2.0 for all versions
-	-- Reagent bank updates are now handled by BAG_UPDATE event
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion < 110200 then
+	-- PLAYERREAGENTBANKSLOTS_CHANGED was removed in WoW 11.2.0, and never
+	-- existed on classic, where registering it raises
+	-- "Attempt to register unknown event".
+	if addon.hasReagentBank then
 		self:RegisterBucketEvent('PLAYERREAGENTBANKSLOTS_CHANGED', 0.01, 'ReagentBankUpdated')
 	end
 
@@ -337,8 +334,7 @@ function addon:OnDisable()
 	self.anchor:Hide()
 	self:CloseAllBags()
 	-- Unregister PLAYERREAGENTBANKSLOTS_CHANGED only if it was registered
-	local interfaceVersion = select(4, GetBuildInfo())
-	if interfaceVersion < 110200 then
+	if addon.hasReagentBank then
 		self:UnregisterEvent('PLAYERREAGENTBANKSLOTS_CHANGED')
 	end
 	self:Debug('Disabled')
